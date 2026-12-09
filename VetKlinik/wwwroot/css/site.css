@@ -1,0 +1,10 @@
+/* Projeye özel küçük stil ayarları */
+html {
+    position: relative;
+    min-height: 100%;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+    transition: transform .15s ease-in-out;
+}

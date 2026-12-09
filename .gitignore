@@ -1,0 +1,19 @@
+# Derleme çıktıları
+bin/
+obj/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+
+# SQLite veritabanı dosyaları (her bilgisayarda migration ile oluşur)
+*.db
+*.db-shm
+*.db-wal
+
+# Gizli ayarlar (parola/API anahtarı depoya konmaz)
+appsettings.*.local.json
+secrets.json
