@@ -1,7 +1,14 @@
 // Uygulamanın başlangıç noktası.
 // 1) Servisleri kaydediyoruz  2) Uygulamayı oluşturuyoruz  3) İstek hattını (middleware) kuruyoruz.
 
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Veritabanı: bağlantı adresi appsettings.json içindeki "DefaultConnection"
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite(connectionString));
 
 // MVC: Controller + View yapısını kullanacağız
 builder.Services.AddControllersWithViews();

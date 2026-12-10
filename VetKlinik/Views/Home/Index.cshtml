@@ -1,3 +1,4 @@
+@model List<VetKlinik.Models.Hizmet>
 @{
     ViewData["Title"] = "Ana Sayfa";
 }
@@ -37,3 +38,26 @@
         </div>
     </div>
 </div>
+
+<h3 class="mt-5 mb-3">Hizmetlerimiz</h3>
+<table class="table table-striped table-hover align-middle">
+    <thead class="table-success">
+        <tr>
+            <th>Hizmet</th>
+            <th>Açıklama</th>
+            <th class="text-end">Süre</th>
+            <th class="text-end">Ücret</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var h in Model)
+        {
+            <tr>
+                <td class="fw-semibold">@h.Ad</td>
+                <td>@h.Aciklama</td>
+                <td class="text-end">@h.SureDakika dk</td>
+                <td class="text-end">@h.Ucret.ToString("N0") ₺</td>
+            </tr>
+        }
+    </tbody>
+</table>

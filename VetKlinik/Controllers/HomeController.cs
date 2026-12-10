@@ -1,13 +1,28 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using VetKlinik.Data;
 
 namespace VetKlinik.Controllers
 {
     public class HomeController : Controller
     {
-        // GET: /  veya  /Home/Index
-        public IActionResult Index()
+        private readonly AppDbContext _context;
+
+        // AppDbContext'i ASP.NET Core bize otomatik verir (Dependency Injection)
+        public HomeController(AppDbContext context)
         {
-            return View();
+            _context = context;
+        }
+
+        // GET: /  veya  /Home/Index
+        public async Task<IActionResult> Index()
+        {
+            // Ana sayfada hizmetleri listeliyoruz (veritabanı bağlantısını da test etmiş oluyoruz)
+            var hizmetler = await _context.Hizmetler
+                .OrderBy(h => h.Ad)
+                .ToListAsync();
+
+            return View(hizmetler);
         }
 
         // Hata olduğunda gösterilecek sayfa
