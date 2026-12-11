@@ -1,0 +1,28 @@
+@* Menünün sağ tarafı: giriş yapılmışsa kullanıcı bilgisi + Çıkış, yapılmamışsa Giriş / Kayıt *@
+@inject SignInManager<IdentityUser> SignInManager
+
+<ul class="navbar-nav">
+    @if (SignInManager.IsSignedIn(User))
+    {
+        string rol = User.IsInRole("Admin") ? "Admin" : User.IsInRole("Veteriner") ? "Veteriner" : "Üye";
+
+        <li class="nav-item d-flex align-items-center me-2 text-white">
+            <i class="bi bi-person-circle me-1"></i> @User.Identity?.Name
+            <span class="badge bg-light text-success ms-2">@rol</span>
+        </li>
+        <li class="nav-item">
+            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                <button type="submit" class="btn btn-outline-light btn-sm">Çıkış</button>
+            </form>
+        </li>
+    }
+    else
+    {
+        <li class="nav-item">
+            <a class="nav-link" asp-controller="Account" asp-action="Login">Giriş Yap</a>
+        </li>
+        <li class="nav-item">
+            <a class="btn btn-light btn-sm ms-lg-2 mt-1" asp-controller="Account" asp-action="Register">Kayıt Ol</a>
+        </li>
+    }
+</ul>
