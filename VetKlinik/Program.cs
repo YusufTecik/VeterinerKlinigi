@@ -1,7 +1,9 @@
 // Uygulamanın başlangıç noktası.
 // 1) Servisleri kaydediyoruz  2) Uygulamayı oluşturuyoruz  3) İstek hattını (middleware) kuruyoruz.
 
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 
@@ -46,6 +48,15 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+// Uygulama her bilgisayarda Türkçe kültürle çalışsın (tarih, para birimi, ondalık ayırıcı)
+var trKultur = new CultureInfo("tr-TR");
+app.UseRequestLocalization(new RequestLocalizationOptions
+{
+    DefaultRequestCulture = new RequestCulture(trKultur),
+    SupportedCultures = new List<CultureInfo> { trKultur },
+    SupportedUICultures = new List<CultureInfo> { trKultur }
+});
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();   // wwwroot klasöründeki css/js dosyalarını sunar

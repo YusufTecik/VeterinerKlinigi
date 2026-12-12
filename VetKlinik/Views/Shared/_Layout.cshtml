@@ -24,6 +24,12 @@
                         <li class="nav-item">
                             <a class="nav-link" asp-controller="Home" asp-action="Index">Ana Sayfa</a>
                         </li>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Admin" asp-action="Index"><i class="bi bi-speedometer2"></i> Admin Paneli</a>
+                            </li>
+                        }
                         @* Sonraki commit'lerde menüye yeni sayfalar eklenecek *@
                     </ul>
                     <partial name="_LoginPartial" />
@@ -33,6 +39,21 @@
     </header>
 
     <main class="container pb-5">
+        @* İşlem sonrası mesajlar (Controller'da TempData["Basari"] / TempData["Hata"] ile gönderilir) *@
+        @if (TempData["Basari"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show">
+                <i class="bi bi-check-circle"></i> @TempData["Basari"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Hata"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show">
+                <i class="bi bi-exclamation-circle"></i> @TempData["Hata"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
         @RenderBody()
     </main>
 
