@@ -1,0 +1,68 @@
+@model VeterinerFormViewModel
+@* Create ve Edit sayfalarında ortak kullanılan form alanları *@
+
+<div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+<input type="hidden" asp-for="Id" />
+
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="AdSoyad" class="form-label"></label>
+        <input asp-for="AdSoyad" class="form-control" placeholder="Dr. Ayşe Yılmaz" />
+        <span asp-validation-for="AdSoyad" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Uzmanlik" class="form-label"></label>
+        <input asp-for="Uzmanlik" class="form-control" list="uzmanliklar" placeholder="Küçük hayvan, cerrahi..." />
+        <datalist id="uzmanliklar">
+            <option value="Küçük Hayvan"></option>
+            <option value="Egzotik Hayvan"></option>
+            <option value="Cerrahi"></option>
+            <option value="Dermatoloji"></option>
+            <option value="Diş Hekimliği"></option>
+        </datalist>
+        <span asp-validation-for="Uzmanlik" class="text-danger small"></span>
+    </div>
+</div>
+<div class="mb-3">
+    <label asp-for="Telefon" class="form-label"></label>
+    <input asp-for="Telefon" class="form-control" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label fw-semibold">Verebildiği Hizmetler</label>
+    <div class="row">
+        @foreach (var h in Model.TumHizmetler)
+        {
+            <div class="col-md-6">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="SecilenHizmetIdler" value="@h.Id" id="hizmet_@h.Id"
+                           checked="@Model.SecilenHizmetIdler.Contains(h.Id)" />
+                    <label class="form-check-label" for="hizmet_@h.Id">@h.Ad</label>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<hr />
+<h6 class="mb-3"><i class="bi bi-key"></i> Giriş Hesabı</h6>
+<div class="row">
+    <div class="col-md-6 mb-3">
+        <label asp-for="Email" class="form-label"></label>
+        @if (Model.Id == 0)
+        {
+            <input asp-for="Email" class="form-control" autocomplete="off" />
+        }
+        else
+        {
+            <input asp-for="Email" class="form-control" readonly />
+        }
+        <span asp-validation-for="Email" class="text-danger small"></span>
+    </div>
+    <div class="col-md-6 mb-3">
+        <label asp-for="Sifre" class="form-label"></label>
+        <input asp-for="Sifre" class="form-control" autocomplete="new-password"
+               placeholder="@(Model.Id == 0 ? "" : "Değiştirmek istemiyorsanız boş bırakın")" />
+        <span asp-validation-for="Sifre" class="text-danger small"></span>
+    </div>
+</div>

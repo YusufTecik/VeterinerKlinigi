@@ -1,0 +1,58 @@
+@model List<Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-person-badge text-success"></i> Veteriner Hekimler</h2>
+    <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Yeni Veteriner</a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz veteriner eklenmemiş.</div>
+}
+
+<div class="row g-3">
+    @foreach (var v in Model)
+    {
+        <div class="col-md-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-1">@v.AdSoyad</h5>
+                    <span class="badge bg-success mb-2">@v.Uzmanlik</span>
+                    @if (!string.IsNullOrEmpty(v.Telefon))
+                    {
+                        <div class="small text-muted"><i class="bi bi-telephone"></i> @v.Telefon</div>
+                    }
+
+                    <div class="mt-2 small">
+                        <strong>Hizmetler:</strong>
+                        @(v.Hizmetler.Any() ? string.Join(", ", v.Hizmetler.Select(h => h.Ad)) : "—")
+                    </div>
+                    <div class="mt-1 small">
+                        <strong>Çalışma saatleri:</strong>
+                        @if (!v.Musaitlikler.Any())
+                        {
+                            <span class="text-danger">Girilmemiş</span>
+                        }
+                        else
+                        {
+                            @foreach (var m in v.Musaitlikler.OrderBy(m => Gunler.Sira(m.Gun)).ThenBy(m => m.BaslangicSaati))
+                            {
+                                <span class="badge bg-light text-dark border">@Gunler.Ad(m.Gun) @m.BaslangicSaati.ToString(@"hh\:mm")-@m.BitisSaati.ToString(@"hh\:mm")</span>
+                            }
+                        }
+                    </div>
+                </div>
+                <div class="card-footer bg-white text-end">
+                    <a asp-action="Musaitlik" asp-route-id="@v.Id" class="btn btn-sm btn-outline-success"><i class="bi bi-clock"></i> Saatler</a>
+                    <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Düzenle</a>
+                    <a asp-action="Delete" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i> Sil</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<a asp-controller="Admin" asp-action="Index" class="btn btn-link px-0 mt-3">&larr; Admin Paneli</a>

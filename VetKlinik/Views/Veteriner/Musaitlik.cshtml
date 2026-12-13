@@ -1,0 +1,69 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Çalışma Saatleri";
+    var klinik = ViewBag.Klinik as Klinik;
+    string acilis = klinik?.AcilisSaati.ToString(@"hh\:mm") ?? "09:00";
+    string kapanis = klinik?.KapanisSaati.ToString(@"hh\:mm") ?? "18:00";
+}
+
+<h2 class="mb-1"><i class="bi bi-clock text-success"></i> Çalışma Saatleri</h2>
+<p class="text-muted">@Model.AdSoyad — Klinik çalışma saatleri: @acilis - @kapanis</p>
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card shadow-sm"><div class="card-body">
+            <h5 class="mb-3">Saat Aralığı Ekle</h5>
+            <form asp-action="MusaitlikEkle" method="post">
+                <input type="hidden" name="veterinerId" value="@Model.Id" />
+                <div class="mb-3">
+                    <label class="form-label">Gün</label>
+                    <select name="gun" class="form-select">
+                        @foreach (var g in Gunler.HaftaSirasi)
+                        {
+                            <option value="@((int)g)">@Gunler.Ad(g)</option>
+                        }
+                    </select>
+                </div>
+                <div class="row">
+                    <div class="col mb-3">
+                        <label class="form-label">Başlangıç</label>
+                        <input type="time" name="baslangic" value="@acilis" class="form-control" required />
+                    </div>
+                    <div class="col mb-3">
+                        <label class="form-label">Bitiş</label>
+                        <input type="time" name="bitis" value="@kapanis" class="form-control" required />
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-success w-100"><i class="bi bi-plus-lg"></i> Ekle</button>
+            </form>
+        </div></div>
+    </div>
+
+    <div class="col-md-7">
+        <table class="table table-hover align-middle shadow-sm">
+            <thead class="table-success">
+                <tr><th>Gün</th><th>Saat</th><th></th></tr>
+            </thead>
+            <tbody>
+                @if (!Model.Musaitlikler.Any())
+                {
+                    <tr><td colspan="3" class="text-muted">Henüz çalışma saati girilmemiş. Bu veterinere randevu alınamaz.</td></tr>
+                }
+                @foreach (var m in Model.Musaitlikler.OrderBy(m => Gunler.Sira(m.Gun)).ThenBy(m => m.BaslangicSaati))
+                {
+                    <tr>
+                        <td>@Gunler.Ad(m.Gun)</td>
+                        <td>@m.BaslangicSaati.ToString(@"hh\:mm") - @m.BitisSaati.ToString(@"hh\:mm")</td>
+                        <td class="text-end">
+                            <form asp-action="MusaitlikSil" asp-route-id="@m.Id" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<a asp-action="Index" class="btn btn-link px-0 mt-3">&larr; Veterinerler</a>
