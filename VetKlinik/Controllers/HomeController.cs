@@ -25,6 +25,14 @@ namespace VetKlinik.Controllers
             return View(hizmetler);
         }
 
+        // 404, 400 gibi durum kodları için gösterilecek sayfa
+        [Route("Home/Durum/{kod:int}")]
+        public IActionResult Durum(int kod)
+        {
+            ViewBag.Kod = kod;
+            return View();
+        }
+
         // Hata olduğunda gösterilecek sayfa
         public IActionResult Error()
         {

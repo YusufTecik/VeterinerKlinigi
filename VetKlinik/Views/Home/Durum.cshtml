@@ -1,0 +1,19 @@
+@{
+    int kod = ViewBag.Kod;
+    ViewData["Title"] = kod == 404 ? "Sayfa Bulunamadı" : "Hata";
+}
+
+<div class="text-center p-5">
+    <div class="display-1 fw-bold text-success">@kod</div>
+    @if (kod == 404)
+    {
+        <h4>Aradığınız sayfa veya kayıt bulunamadı</h4>
+        <p class="text-muted">Kayıt silinmiş olabilir ya da bu kayda erişim yetkiniz olmayabilir.</p>
+    }
+    else
+    {
+        <h4>İsteğiniz işlenemedi</h4>
+        <p class="text-muted">Lütfen sayfayı yenileyip tekrar deneyin.</p>
+    }
+    <a asp-controller="Home" asp-action="Index" class="btn btn-success">Ana Sayfaya Dön</a>
+</div>

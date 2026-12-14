@@ -58,6 +58,9 @@ app.UseRequestLocalization(new RequestLocalizationOptions
     SupportedUICultures = new List<CultureInfo> { trKultur }
 });
 
+// 404 gibi hata kodlarında boş sayfa yerine /Home/Durum/404 sayfası gösterilir
+app.UseStatusCodePagesWithReExecute("/Home/Durum/{0}");
+
 app.UseHttpsRedirection();
 app.UseStaticFiles();   // wwwroot klasöründeki css/js dosyalarını sunar
 app.UseRouting();

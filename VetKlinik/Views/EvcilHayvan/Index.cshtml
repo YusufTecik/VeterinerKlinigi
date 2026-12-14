@@ -1,0 +1,56 @@
+@model List<EvcilHayvan>
+@{
+    bool uye = User.IsInRole("Uye");
+    ViewData["Title"] = uye ? "Hayvanlarım" : "Evcil Hayvanlar";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-heart text-success"></i> @ViewData["Title"]</h2>
+    @if (uye)
+    {
+        <a asp-action="Create" class="btn btn-success"><i class="bi bi-plus-lg"></i> Hayvan Ekle</a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz kayıtlı evcil hayvan yok.</div>
+}
+
+<div class="row g-3">
+    @foreach (var h in Model)
+    {
+        // Bugünden sonraki en yakın aşı
+        var yaklasanAsi = h.AsiKayitlari
+            .Where(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi >= DateTime.Today)
+            .OrderBy(a => a.SonrakiDozTarihi)
+            .FirstOrDefault();
+
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow-sm h-100">
+                <div class="card-body">
+                    <h5 class="card-title mb-1">@h.Ad</h5>
+                    <div class="text-muted small mb-2">@h.Tur @(string.IsNullOrEmpty(h.Irk) ? "" : "· " + h.Irk)</div>
+                    @if (!uye)
+                    {
+                        <div class="small"><i class="bi bi-person"></i> @h.Sahip?.Email</div>
+                    }
+                    <div class="small">
+                        <i class="bi bi-shield-plus"></i>
+                        @if (yaklasanAsi != null)
+                        {
+                            <span>Sıradaki aşı: <strong>@yaklasanAsi.AsiAdi</strong> – @yaklasanAsi.SonrakiDozTarihi!.Value.ToString("dd.MM.yyyy")</span>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Yaklaşan aşı yok</span>
+                        }
+                    </div>
+                </div>
+                <div class="card-footer bg-white text-end">
+                    <a asp-action="Details" asp-route-id="@h.Id" class="btn btn-sm btn-outline-success">Detay / Aşılar</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>
