@@ -42,6 +42,18 @@
                                 <a class="nav-link" asp-controller="EvcilHayvan" asp-action="Index"><i class="bi bi-heart"></i> Evcil Hayvanlar</a>
                             </li>
                         }
+                        @if (User.IsInRole("Uye"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Randevu" asp-action="Index"><i class="bi bi-calendar-check"></i> Randevularım</a>
+                            </li>
+                        }
+                        else if (User.IsInRole("Admin") || User.IsInRole("Veteriner"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Randevu" asp-action="Index"><i class="bi bi-calendar-check"></i> Randevular</a>
+                            </li>
+                        }
                         @* Sonraki commit'lerde menüye yeni sayfalar eklenecek *@
                     </ul>
                     <partial name="_LoginPartial" />

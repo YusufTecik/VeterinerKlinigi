@@ -1,0 +1,52 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Randevu Detayı";
+    bool iptalEdilebilir = User.IsInRole("Admin") ||
+        (User.IsInRole("Uye") && Model.Durum != RandevuDurumu.Tamamlandi && Model.BaslangicZamani > DateTime.Now);
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm"><div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <h3 class="mb-3">Randevu #@Model.Id</h3>
+                <span class="badge fs-6 bg-@DurumGorunumu.Renk(Model.Durum)">@DurumGorunumu.Ad(Model.Durum)</span>
+            </div>
+            <dl class="row">
+                <dt class="col-4">Tarih</dt>
+                <dd class="col-8">@Model.BaslangicZamani.ToString("dd MMMM yyyy dddd")</dd>
+                <dt class="col-4">Saat</dt>
+                <dd class="col-8">@Model.BaslangicZamani.ToString("HH:mm") - @Model.BitisZamani.ToString("HH:mm") (@Model.SureDakika dk)</dd>
+                <dt class="col-4">Evcil Hayvan</dt>
+                <dd class="col-8">@Model.EvcilHayvan?.Ad (@Model.EvcilHayvan?.Tur)</dd>
+                @if (!User.IsInRole("Uye"))
+                {
+                    <dt class="col-4">Sahibi</dt>
+                    <dd class="col-8">@Model.EvcilHayvan?.Sahip?.Email</dd>
+                }
+                <dt class="col-4">Hizmet</dt>
+                <dd class="col-8">@Model.Hizmet?.Ad</dd>
+                <dt class="col-4">Veteriner</dt>
+                <dd class="col-8">@Model.Veteriner?.AdSoyad</dd>
+                <dt class="col-4">Ücret</dt>
+                <dd class="col-8">@Model.Ucret.ToString("N0") ₺</dd>
+                <dt class="col-4">Oluşturulma</dt>
+                <dd class="col-8">@Model.OlusturmaTarihi.ToString("dd.MM.yyyy HH:mm")</dd>
+            </dl>
+
+            @if (!string.IsNullOrEmpty(Model.MuayeneNotu))
+            {
+                <div class="alert alert-light border">
+                    <strong><i class="bi bi-journal-medical"></i> Muayene Notu</strong>
+                    <p class="mb-0 mt-1" style="white-space: pre-line">@Model.MuayeneNotu</p>
+                </div>
+            }
+
+            <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+            @if (iptalEdilebilir)
+            {
+                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Randevuyu İptal Et</a>
+            }
+        </div></div>
+    </div>
+</div>

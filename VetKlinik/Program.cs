@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -34,6 +35,9 @@ builder.Services.ConfigureApplicationCookie(options =>
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
 });
+
+// Randevu iş kuralları servisi (MVC, API ve MCP aynı servisi kullanır)
+builder.Services.AddScoped<RandevuService>();
 
 // MVC: Controller + View yapısını kullanacağız
 builder.Services.AddControllersWithViews();

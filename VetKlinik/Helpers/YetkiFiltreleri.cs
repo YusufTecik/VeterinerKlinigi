@@ -21,6 +21,22 @@ namespace VetKlinik.Helpers
             return sorgu.Where(h => h.SahipId == kullaniciId);
         }
 
+        // Randevular: Admin hepsini, Veteriner kendisine alınanları, Üye kendi hayvanlarınınkini görür
+        public static IQueryable<Randevu> KullaniciyaGore(this IQueryable<Randevu> sorgu, ClaimsPrincipal user)
+        {
+            if (user.IsInRole(SeedData.RolAdmin))
+            {
+                return sorgu;
+            }
+
+            string? kullaniciId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+            if (user.IsInRole(SeedData.RolVeteriner))
+            {
+                return sorgu.Where(r => r.Veteriner!.KullaniciId == kullaniciId);
+            }
+            return sorgu.Where(r => r.EvcilHayvan!.SahipId == kullaniciId);
+        }
+
         // Hayvanı düzenleyip silebilecek kişi: sahibi veya Admin
         public static bool DuzenleyebilirMi(this ClaimsPrincipal user, EvcilHayvan hayvan)
         {
