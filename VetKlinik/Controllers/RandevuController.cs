@@ -24,17 +24,22 @@ namespace VetKlinik.Controllers
 
         private string KullaniciId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
 
-        // GET: /Randevu  (rolüne göre: Üye kendi, Veteriner kendisine alınan, Admin hepsi)
-        public async Task<IActionResult> Index()
+        // GET: /Randevu?durum=Bekliyor  (rolüne göre: Üye kendi, Veteriner kendisine alınan, Admin hepsi)
+        public async Task<IActionResult> Index(RandevuDurumu? durum)
         {
-            var randevular = await _context.Randevular
+            var sorgu = _context.Randevular
                 .KullaniciyaGore(User)
                 .Include(r => r.EvcilHayvan)
                 .Include(r => r.Hizmet)
                 .Include(r => r.Veteriner)
-                .OrderByDescending(r => r.BaslangicZamani)
-                .ToListAsync();
+                .AsQueryable();
 
+            // LINQ: duruma göre filtreleme (seçildiyse)
+            if (durum != null)
+                sorgu = sorgu.Where(r => r.Durum == durum);
+
+            ViewBag.Durum = durum;
+            var randevular = await sorgu.OrderByDescending(r => r.BaslangicZamani).ToListAsync();
             return View(randevular);
         }
 
@@ -109,6 +114,159 @@ namespace VetKlinik.Controllers
             await FormuDoldur(model);
             return View(model);
         }
+
+        // ---------------- ONAY / RED (Admin veya randevunun veterineri) ----------------
+
+        // POST: /Randevu/Onayla/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = SeedData.RolAdmin + "," + SeedData.RolVeteriner)]
+        public Task<IActionResult> Onayla(int id) => DurumuDegistir(id, RandevuDurumu.Onaylandi);
+
+        // POST: /Randevu/Reddet/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = SeedData.RolAdmin + "," + SeedData.RolVeteriner)]
+        public Task<IActionResult> Reddet(int id) => DurumuDegistir(id, RandevuDurumu.Reddedildi);
+
+        private async Task<IActionResult> DurumuDegistir(int id, RandevuDurumu yeniDurum)
+        {
+            // KullaniciyaGore: veteriner sadece kendisine alınan randevuyu bulabilir
+            var randevu = await _context.Randevular.KullaniciyaGore(User).FirstOrDefaultAsync(r => r.Id == id);
+            if (randevu == null)
+                return NotFound();
+
+            var sonuc = await _randevuService.DurumDegistir(randevu, yeniDurum);
+            TempData[sonuc.Basarili ? "Basari" : "Hata"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // ---------------- MUAYENE NOTU (Admin veya randevunun veterineri) ----------------
+
+        // GET: /Randevu/MuayeneNotu/5
+        [Authorize(Roles = SeedData.RolAdmin + "," + SeedData.RolVeteriner)]
+        public async Task<IActionResult> MuayeneNotu(int id)
+        {
+            var randevu = await _context.Randevular
+                .KullaniciyaGore(User)
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Hizmet)
+                .FirstOrDefaultAsync(r => r.Id == id);
+            if (randevu == null)
+                return NotFound();
+
+            return View(randevu);
+        }
+
+        // POST: /Randevu/MuayeneNotu/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        [Authorize(Roles = SeedData.RolAdmin + "," + SeedData.RolVeteriner)]
+        public async Task<IActionResult> MuayeneNotu(int id, string muayeneNotu)
+        {
+            var randevu = await _context.Randevular
+                .KullaniciyaGore(User)
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Hizmet)
+                .FirstOrDefaultAsync(r => r.Id == id);
+            if (randevu == null)
+                return NotFound();
+
+            var sonuc = await _randevuService.MuayeneyiTamamla(randevu, muayeneNotu);
+            if (!sonuc.Basarili)
+            {
+                ModelState.AddModelError("", sonuc.Mesaj);
+                randevu.MuayeneNotu = muayeneNotu;
+                return View(randevu);
+            }
+
+            TempData["Basari"] = sonuc.Mesaj;
+            return RedirectToAction(nameof(Details), new { id });
+        }
+
+        // ---------------- YENİDEN PLANLAMA (UPDATE) ----------------
+
+        // GET: /Randevu/Edit/5?tarih=2026-12-16
+        public async Task<IActionResult> Edit(int id, DateTime? tarih)
+        {
+            var randevu = await DegistirilebilirRandevu(id);
+            if (randevu == null)
+                return NotFound();
+
+            var model = new RandevuDuzenleViewModel
+            {
+                RandevuId = id,
+                Tarih = tarih ?? randevu.BaslangicZamani.Date,
+                VeterinerId = randevu.VeterinerId,
+                Saat = randevu.BaslangicZamani.TimeOfDay
+            };
+            await DuzenleFormunuDoldur(model, randevu);
+            return View(model);
+        }
+
+        // POST: /Randevu/Edit/5
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id, RandevuDuzenleViewModel model)
+        {
+            var randevu = await DegistirilebilirRandevu(id);
+            if (randevu == null)
+                return NotFound();
+
+            if (model.Tarih == null) ModelState.AddModelError(nameof(model.Tarih), "Tarih seçin.");
+            if (model.VeterinerId == null) ModelState.AddModelError(nameof(model.VeterinerId), "Veteriner seçin.");
+            if (model.Saat == null) ModelState.AddModelError(nameof(model.Saat), "Saat seçin.");
+
+            if (ModelState.IsValid)
+            {
+                var baslangic = model.Tarih!.Value.Date + model.Saat!.Value;
+                var sonuc = await _randevuService.RandevuGuncelle(randevu, model.VeterinerId!.Value, baslangic);
+                if (sonuc.Basarili)
+                {
+                    TempData["Basari"] = sonuc.Mesaj;
+                    return RedirectToAction(nameof(Details), new { id });
+                }
+                ModelState.AddModelError("", sonuc.Mesaj);
+            }
+
+            model.RandevuId = id;
+            await DuzenleFormunuDoldur(model, randevu);
+            return View(model);
+        }
+
+        // Üye: kendi hayvanının, gelecekteki ve bekleyen/onaylı randevusu. Admin: tamamlanmamış her randevu.
+        private async Task<Randevu?> DegistirilebilirRandevu(int id)
+        {
+            var randevu = await _context.Randevular
+                .KullaniciyaGore(User)
+                .Include(r => r.EvcilHayvan)
+                .Include(r => r.Hizmet)
+                .Include(r => r.Veteriner)
+                .FirstOrDefaultAsync(r => r.Id == id);
+
+            if (randevu == null || User.IsInRole(SeedData.RolVeteriner))
+                return null;
+            if (randevu.Durum == RandevuDurumu.Tamamlandi || randevu.Durum == RandevuDurumu.Reddedildi)
+                return null;
+            if (!User.IsInRole(SeedData.RolAdmin) && randevu.BaslangicZamani <= DateTime.Now)
+                return null;
+
+            return randevu;
+        }
+
+        private async Task DuzenleFormunuDoldur(RandevuDuzenleViewModel model, Randevu randevu)
+        {
+            model.Randevu = randevu;
+            model.Veterinerler = await _context.Veterinerler
+                .Where(v => v.Hizmetler.Any(h => h.Id == randevu.HizmetId))
+                .OrderBy(v => v.AdSoyad)
+                .ToListAsync();
+            if (model.Tarih != null)
+                model.UygunSaatler = await _randevuService.UygunSaatleriGetir(
+                    randevu.HizmetId, model.Tarih.Value, haricRandevuId: randevu.Id);
+        }
+
+        // ---------------- İPTAL (DELETE) ----------------
 
         // GET: /Randevu/Delete/5  (randevu iptali)
         public async Task<IActionResult> Delete(int id)

@@ -1,12 +1,21 @@
 @model Randevu
 @{
     ViewData["Title"] = "Randevu Detayı";
-    bool iptalEdilebilir = User.IsInRole("Admin") ||
-        (User.IsInRole("Uye") && Model.Durum != RandevuDurumu.Tamamlandi && Model.BaslangicZamani > DateTime.Now);
+    bool admin = User.IsInRole("Admin");
+    bool veteriner = User.IsInRole("Veteriner");
+    bool uye = User.IsInRole("Uye");
+    bool aktif = Model.Durum == RandevuDurumu.Bekliyor || Model.Durum == RandevuDurumu.Onaylandi;
+    bool ileride = Model.BaslangicZamani > DateTime.Now;
+
+    // Hangi butonlar görünsün?
+    bool onaylayabilir = (admin || veteriner) && Model.Durum == RandevuDurumu.Bekliyor;
+    bool notGirebilir = (admin || veteriner) && (Model.Durum == RandevuDurumu.Onaylandi || Model.Durum == RandevuDurumu.Tamamlandi);
+    bool planlayabilir = aktif && (admin || (uye && ileride));
+    bool iptalEdilebilir = admin || (uye && Model.Durum != RandevuDurumu.Tamamlandi && ileride);
 }
 
 <div class="row justify-content-center">
-    <div class="col-md-7">
+    <div class="col-md-8">
         <div class="card shadow-sm"><div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-start">
                 <h3 class="mb-3">Randevu #@Model.Id</h3>
@@ -18,8 +27,11 @@
                 <dt class="col-4">Saat</dt>
                 <dd class="col-8">@Model.BaslangicZamani.ToString("HH:mm") - @Model.BitisZamani.ToString("HH:mm") (@Model.SureDakika dk)</dd>
                 <dt class="col-4">Evcil Hayvan</dt>
-                <dd class="col-8">@Model.EvcilHayvan?.Ad (@Model.EvcilHayvan?.Tur)</dd>
-                @if (!User.IsInRole("Uye"))
+                <dd class="col-8">
+                    <a asp-controller="EvcilHayvan" asp-action="Details" asp-route-id="@Model.EvcilHayvanId">@Model.EvcilHayvan?.Ad</a>
+                    (@Model.EvcilHayvan?.Tur)
+                </dd>
+                @if (!uye)
                 {
                     <dt class="col-4">Sahibi</dt>
                     <dd class="col-8">@Model.EvcilHayvan?.Sahip?.Email</dd>
@@ -42,11 +54,33 @@
                 </div>
             }
 
-            <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
-            @if (iptalEdilebilir)
-            {
-                <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Randevuyu İptal Et</a>
-            }
+            <div class="d-flex flex-wrap gap-2">
+                <a asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+
+                @if (onaylayabilir)
+                {
+                    <form asp-action="Onayla" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-success"><i class="bi bi-check-lg"></i> Onayla</button>
+                    </form>
+                    <form asp-action="Reddet" asp-route-id="@Model.Id" method="post">
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-x-lg"></i> Reddet</button>
+                    </form>
+                }
+                @if (notGirebilir)
+                {
+                    <a asp-action="MuayeneNotu" asp-route-id="@Model.Id" class="btn btn-primary">
+                        <i class="bi bi-journal-medical"></i> @(string.IsNullOrEmpty(Model.MuayeneNotu) ? "Muayene Notu Gir" : "Notu Düzenle")
+                    </a>
+                }
+                @if (planlayabilir)
+                {
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-outline-primary"><i class="bi bi-calendar-event"></i> Tarihi Değiştir</a>
+                }
+                @if (iptalEdilebilir)
+                {
+                    <a asp-action="Delete" asp-route-id="@Model.Id" class="btn btn-outline-danger">Randevuyu İptal Et</a>
+                }
+            </div>
         </div></div>
     </div>
 </div>

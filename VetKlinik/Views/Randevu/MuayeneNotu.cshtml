@@ -1,0 +1,27 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card shadow-sm"><div class="card-body p-4">
+            <h3 class="mb-1"><i class="bi bi-journal-medical text-success"></i> Muayene Notu</h3>
+            <p class="text-muted">
+                @Model.EvcilHayvan?.Ad · @Model.Hizmet?.Ad · @Model.BaslangicZamani.ToString("dd.MM.yyyy HH:mm")
+            </p>
+
+            <div asp-validation-summary="ModelOnly" class="text-danger mb-2"></div>
+
+            <form asp-action="MuayeneNotu" asp-route-id="@Model.Id" method="post">
+                <div class="mb-3">
+                    <textarea name="muayeneNotu" class="form-control" rows="7" maxlength="2000" required
+                              placeholder="Bulgular, uygulanan tedavi, öneriler...">@Model.MuayeneNotu</textarea>
+                    <div class="form-text">Kaydedince randevu "Tamamlandı" durumuna geçer.</div>
+                </div>
+                <button type="submit" class="btn btn-success">Kaydet ve Tamamla</button>
+                <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-secondary">Vazgeç</a>
+            </form>
+        </div></div>
+    </div>
+</div>

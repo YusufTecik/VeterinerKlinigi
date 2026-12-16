@@ -49,6 +49,14 @@ namespace VetKlinik.Controllers
             if (hayvan == null)
                 return NotFound();
 
+            // Muayene / randevu geçmişi
+            ViewBag.Randevular = await _context.Randevular
+                .Include(r => r.Hizmet)
+                .Include(r => r.Veteriner)
+                .Where(r => r.EvcilHayvanId == id)
+                .OrderByDescending(r => r.BaslangicZamani)
+                .ToListAsync();
+
             return View(hayvan);
         }
 

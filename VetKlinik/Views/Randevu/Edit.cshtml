@@ -1,0 +1,87 @@
+@model RandevuDuzenleViewModel
+@{
+    ViewData["Title"] = "Randevu Tarihini Değiştir";
+    var r = Model.Randevu!;
+}
+
+<h2 class="mb-1"><i class="bi bi-calendar-event text-success"></i> Randevu Tarihini Değiştir</h2>
+<p class="text-muted">
+    @r.EvcilHayvan?.Ad · @r.Hizmet?.Ad (@r.SureDakika dk) · Şu anki: @r.BaslangicZamani.ToString("dd.MM.yyyy HH:mm"), @r.Veteriner?.AdSoyad
+</p>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger mb-4" role="alert"></div>
+}
+
+@* Tarih seçimi (GET) *@
+<form asp-action="Edit" asp-route-id="@Model.RandevuId" method="get" class="card shadow-sm mb-4">
+    <div class="card-body row g-3 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label">Yeni Tarih</label>
+            <input type="date" name="tarih" class="form-control" required
+                   value="@Model.Tarih?.ToString("yyyy-MM-dd")" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+        </div>
+        <div class="col-md-3">
+            <button type="submit" class="btn btn-outline-success w-100">Uygun Saatler</button>
+        </div>
+    </div>
+</form>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <h5>@Model.Tarih?.ToString("dd MMMM yyyy dddd") – uygun saatler</h5>
+        @if (!Model.UygunSaatler.Any())
+        {
+            <div class="alert alert-warning">Bu gün için uygun saat yok.</div>
+        }
+        @foreach (var grup in Model.UygunSaatler.GroupBy(s => new { s.VeterinerId, s.VeterinerAdi }))
+        {
+            <div class="mb-3">
+                <div class="fw-semibold mb-1"><i class="bi bi-person-badge"></i> @grup.Key.VeterinerAdi</div>
+                @foreach (var s in grup)
+                {
+                    <button type="button" class="btn btn-sm btn-outline-success mb-1 saat-sec"
+                            data-vet="@s.VeterinerId" data-saat="@s.Baslangic.ToString("HH:mm")">
+                        @s.Baslangic.ToString("HH:mm")
+                    </button>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-5">
+        <form asp-action="Edit" asp-route-id="@Model.RandevuId" method="post" class="card shadow-sm">
+            <div class="card-body">
+                <input type="hidden" asp-for="Tarih" value="@Model.Tarih?.ToString("yyyy-MM-dd")" />
+                <div class="mb-3">
+                    <label asp-for="VeterinerId" class="form-label"></label>
+                    <select asp-for="VeterinerId" class="form-select" required>
+                        @foreach (var v in Model.Veterinerler)
+                        {
+                            <option value="@v.Id">@v.AdSoyad (@v.Uzmanlik)</option>
+                        }
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Saat" class="form-label"></label>
+                    <input asp-for="Saat" type="time" class="form-control" step="900" required />
+                </div>
+                <p class="small text-muted">Değişiklikten sonra randevu tekrar onaya düşer.</p>
+                <button type="submit" class="btn btn-primary w-100">Kaydet</button>
+                <a asp-action="Details" asp-route-id="@Model.RandevuId" class="btn btn-link w-100">Vazgeç</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(".saat-sec").on("click", function () {
+            $(".saat-sec").removeClass("active");
+            $(this).addClass("active");
+            $("#VeterinerId").val($(this).data("vet"));
+            $("#Saat").val($(this).data("saat"));
+        });
+    </script>
+}
