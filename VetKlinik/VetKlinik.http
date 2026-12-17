@@ -1,0 +1,48 @@
+### VetKlinik REST API örnek istekleri
+### Visual Studio'da bu dosyayı açıp her isteğin üstündeki "İstek gönder" bağlantısına tıklayın.
+### Giriş gereken isteklerde Basic başlığı kullanılır: base64("eposta:sifre")
+### PowerShell ile üretmek için:
+###   [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("eposta@ornek.com:sifre"))
+### Ortaya çıkan değeri aşağıdaki @basic satırına yazın (gerçek şifreleri depoya göndermeyin).
+
+@host = https://localhost:7180
+@basic = BURAYA_BASE64_DEGERI
+
+### 1) Tüm hizmetler (herkese açık)
+GET {{host}}/api/hizmetler
+
+### 2) Tüm veteriner hekimler (herkese açık)
+GET {{host}}/api/veterinerler
+
+### 3) Uzmanlığa göre filtre
+GET {{host}}/api/veterinerler?uzmanlik=cerrahi
+
+### 4) Belirli bir tarihte, seçilen hizmet için uygun hekimler (herkese açık)
+GET {{host}}/api/veterinerler/uygun?hizmetId=1&tarih=2026-12-21
+
+### 5) Eksik parametre -> 400 Bad Request
+GET {{host}}/api/veterinerler/uygun?hizmetId=1
+
+### 6) Bir evcil hayvanın aşı geçmişi ve yaklaşan aşıları (giriş gerekir)
+GET {{host}}/api/evcilhayvanlar/1/asilar
+Authorization: Basic {{basic}}
+
+### 7) Randevularım (giriş gerekir)
+GET {{host}}/api/randevular
+Authorization: Basic {{basic}}
+
+### 8) Yeni randevu -> 201 Created (üye hesabı gerekir)
+POST {{host}}/api/randevular
+Authorization: Basic {{basic}}
+Content-Type: application/json
+
+{
+  "hayvanId": 1,
+  "hizmetId": 2,
+  "veterinerId": 1,
+  "baslangic": "2026-12-21T10:30:00"
+}
+
+### 9) Hizmet türüne göre randevu sayısı ve ciro raporu (sadece Admin)
+GET {{host}}/api/raporlar/hizmetler?baslangic=2026-12-01&bitis=2026-12-31
+Authorization: Basic {{basic}}

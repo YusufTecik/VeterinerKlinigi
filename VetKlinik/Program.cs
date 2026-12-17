@@ -5,7 +5,10 @@ using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using VetKlinik.Data;
+using VetKlinik.Helpers;
 using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -34,7 +37,37 @@ builder.Services.ConfigureApplicationCookie(options =>
 {
     options.LoginPath = "/Account/Login";
     options.AccessDeniedPath = "/Account/AccessDenied";
+
+    // API isteklerinde giriş sayfasına yönlendirme yerine doğru HTTP kodunu döndür
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
+
+// REST API ve MCP istemcileri için "Basic" kimlik doğrulama (e-posta:şifre)
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, BasicAuthHandler>(BasicAuthHandler.SemaAdi, null);
+
+// MCP araçlarının, isteği gönderen kullanıcıyı bilebilmesi için
+builder.Services.AddHttpContextAccessor();
+
+// MCP sunucusu: Mcp/VetKlinikAraclari.cs içindeki [McpServerTool] metotlarını araç olarak sunar
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 
 // Randevu iş kuralları servisi (MVC, API ve MCP aynı servisi kullanır)
 builder.Services.AddScoped<RandevuService>();
@@ -63,7 +96,10 @@ app.UseRequestLocalization(new RequestLocalizationOptions
 });
 
 // 404 gibi hata kodlarında boş sayfa yerine /Home/Durum/404 sayfası gösterilir
-app.UseStatusCodePagesWithReExecute("/Home/Durum/{0}");
+// (API ve MCP istekleri hariç: onlar HTML değil, sadece durum kodu / JSON döndürür)
+app.UseWhen(
+    context => !context.Request.Path.StartsWithSegments("/api") && !context.Request.Path.StartsWithSegments("/mcp"),
+    sayfaUygulamasi => sayfaUygulamasi.UseStatusCodePagesWithReExecute("/Home/Durum/{0}"));
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();   // wwwroot klasöründeki css/js dosyalarını sunar
@@ -76,5 +112,9 @@ app.UseAuthorization();  // Ne yapabilir? (rol / yetki kontrolü)
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
+
+// MCP uç noktası: /mcp  (sadece Basic ile giriş yapmış kullanıcılar)
+app.MapMcp("/mcp")
+   .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = BasicAuthHandler.SemaAdi });
 
 app.Run();

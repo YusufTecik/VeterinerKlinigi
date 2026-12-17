@@ -16,6 +16,8 @@
     </PackageReference>
     <!-- Kullanıcı/rol tablolarını (Identity) EF Core ile tutmak için -->
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.*" />
+    <!-- MCP (Model Context Protocol) sunucusu: yapay zekâ asistanının çağırabileceği araçlar -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.*" />
   </ItemGroup>
 
 </Project>
