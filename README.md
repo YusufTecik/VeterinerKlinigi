@@ -269,7 +269,7 @@ randevu_olustur("Pamuk", 2, 1, "2026-12-22 11:00")
 → Tamam: Pamuk için 22.12.2026 11:00-11:15 Aşı randevusu oluşturuldu (onay bekliyor). Randevu no: #4.
 ```
 
-**MCP istemcisinden çağrı**
+**MCP istemcisinden çağrı (MCP Inspector):** sunucuya Basic kimlik doğrulamasıyla bağlanıldı; solda sunucunun 5 aracı, ortada `asi_takvimi("Pamuk")` çağrısı ve sonucu görülüyor.
 
 ![MCP istemcisi](docs/ekran/08-mcp-istemci.png)
 
